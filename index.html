@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>OtvalNodes — Статус хостинга</title>
+<link rel="preload" href="cat.jpg" as="image">
+<style>
+@font-face{font-family:Pixel;src:url(pixel.woff2)}
+@font-face{font-family:Pixel;src:url(ru.woff2);unicode-range:U+0400-04FF}
+*{box-sizing:border-box}
+body{margin:0;background:#101b30;color:white;font:16px Arial,sans-serif;overflow:hidden}
+canvas,#load,main{position:fixed;inset:0;width:100%;height:100%}
+header{position:fixed;top:clamp(20px,4vw,42px);left:5%;right:5%;display:flex;align-items:center;justify-content:space-between}
+strong{display:flex;gap:.65em;align-items:center;font:clamp(12px,1.55vw,24px) Pixel;text-shadow:0 3px #15395b,2px 0 #15395b,-2px 0 #15395b,0 -2px #15395b}
+svg{width:1.75em;height:1.75em}
+#state,button{background:#112138ed;border:2px solid #0b1528;box-shadow:inset 0 0 0 2px #ffffff24,0 3px #091427;border-radius:6px;color:white;font:bold clamp(13px,1.15vw,17px) Arial;padding:.65em 1em;display:flex;align-items:center;gap:.65em}
+#state:before{content:"";width:.63em;height:.63em;background:#6eff87;box-shadow:0 0 10px #50ff83}
+.end #state:before{background:#ff675b;box-shadow:0 0 10px tomato}
+button{position:fixed;bottom:max(5%,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);cursor:pointer;padding:.8em 1.25em}
+button:hover{background:#264364}button:active{translate:0 2px}
+button svg{width:1.1em;height:1.1em}
+main,#load{display:grid;place-content:center;text-align:center}
+main{visibility:hidden;background:linear-gradient(#07122680,#091424de 48%,#0e162a99);padding:16px}
+.end main{visibility:visible;animation:reveal 1.65s both}@keyframes reveal{from{opacity:0}to{opacity:1}}@media(prefers-reduced-motion:reduce){.end main{animation:none}}
+h1{font:clamp(22px,5.3vw,74px)/1.45 Pixel;margin:0;text-shadow:0 .09em #813739;color:#ffddae}
+p{font-size:clamp(17px,2vw,28px);line-height:1.45;margin:1.2em auto;max-width:27em}
+small{font-size:clamp(15px,1.4vw,21px);color:#c6d6e5}
+#load{background:#101b30;font:14px Pixel;gap:22px}
+progress{accent-color:#74ef94;width:200px}
+@media(max-height:500px){header{top:12px}button{bottom:12px}h1{font-size:26px}p{margin:.5em auto}}
+</style>
+<canvas aria-label="На поляне стоят серверы Нидерландов и Польши, рядом сидит кот"></canvas>
+<main><h1>Хостинг закрыт</h1><p>По нашим серверам ударили «Шахеды».<br>Мы прекращаем работу.</p><small>С уважением, <b>OtvalNodes</b></small></main>
+<header><strong><svg viewBox="0 0 20 20" fill="#132841"><path d="M1 1h18v18H1z"/><path fill="#fff" d="M3 3h14v6H3zm0 8h14v6H3z"/><path fill="#1c4268" d="M5 5h6v2H5zm0 8h6v2H5z"/><path fill="#21ca75" d="M13 5h2v2h-2zm0 8h2v2h-2z"/></svg>OtvalNodes</strong><span id="state">В сети</span></header>
+<button hidden></button>
+<div id="load">OtvalNodes<progress max="3" value="0"></progress></div>
+<script src="scene.js"></script>
+</html>
+
