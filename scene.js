@@ -1,4 +1,4 @@
-const impact=1.5
+const impact=1.82, flight=.32
 const $=s=>document.querySelector(s), canvas=$('canvas'), ctx=canvas.getContext('2d'),
       cat=new Image(), button=$('button'), bg=document.createElement('canvas')
 let c,W,H,X,Y,seed,start,ended=false,frame
@@ -126,7 +126,7 @@ function mascot(t){
   c.clip(shape);c.imageSmoothingEnabled=true;c.drawImage(cat,0,0);c.restore()
 }
 function drone(t){
-  let a=t/impact
+  let a=(t-impact+flight)/flight
   if(a<0||a>=1)return
   let dx=W*.5+38,dy=Y-16
   c.save();c.translate(X-26+dx*(1-a),-22+dy*a);c.rotate(Math.atan2(dy,-dx))
@@ -204,7 +204,7 @@ let elapsed=0, playing=false, source, buffer
 const sound=window.AudioContext ? new AudioContext() : null
 async function preloadSound(){
   if(!sound)return
-  const response=await fetch('effects.mp3?v=3')
+  const response=await fetch('effects.mp3?v=4')
   if(!response.ok)throw Error('Audio unavailable')
   buffer=await sound.decodeAudioData(await response.arrayBuffer())
 }
@@ -214,8 +214,27 @@ function halt(){
   source?.stop()
   source=null
 }
+function syncSound(){
+  if(!playing||!buffer||source||document.hidden||sound.state!=='running')return
+  const offset=(performance.now()-start)/1000
+  if(offset>=buffer.duration)return
+  source=sound.createBufferSource()
+  source.buffer=buffer
+  source.connect(sound.destination)
+  source.start(0,Math.max(0,offset))
+}
+function unlock(){
+  if(!sound)return
+  if(sound.state==='suspended')sound.resume().then(syncSound)
+  else syncSound()
+}
+for(const type of ['pointerdown','touchend','keydown','click']){
+  window.addEventListener(type,unlock,{passive:true})
+}
+if(sound)sound.onstatechange=syncSound
 function tick(){
-  elapsed=(buffer?sound.currentTime:performance.now()/1000)-start
+  if(!playing||document.hidden)return
+  elapsed=(performance.now()-start)/1000
   if(elapsed>=impact+1.4&&!ended)statusUI(true)
   draw(elapsed)
   if(elapsed<impact+3.75)frame=requestAnimationFrame(tick)
@@ -225,15 +244,9 @@ function play(){
   halt()
   statusUI(false)
   playing=true
-  if(buffer){
-    sound.resume()
-    source=sound.createBufferSource()
-    source.buffer=buffer
-    source.connect(sound.destination)
-    start=sound.currentTime
-    source.start(start)
-  }else start=performance.now()/1000
-  tick()
+  elapsed=0
+  start=performance.now()
+  if(!document.hidden){unlock();tick()}
 }
 function finish(){
   halt()
@@ -241,14 +254,17 @@ function finish(){
   statusUI(true)
   draw(elapsed)
 }
-let hiddenAt
 document.addEventListener('visibilitychange',()=>{
   if(!playing)return
-  if(buffer){
-    if(document.hidden)sound.suspend()
-    else sound.resume()
-  }else if(document.hidden)hiddenAt=performance.now()
-  else if(hiddenAt)start+=(performance.now()-hiddenAt)/1000
+  if(document.hidden){
+    cancelAnimationFrame(frame)
+    source?.stop()
+    source=null
+  }else{
+    start=performance.now()-elapsed*1000
+    unlock()
+    tick()
+  }
 })
 cat.src='cat.jpg'
 Promise.all([cat.decode(),document.fonts.load('14px Pixel','A'),document.fonts.load('14px Pixel','Я'),
@@ -256,9 +272,10 @@ Promise.all([cat.decode(),document.fonts.load('14px Pixel','A'),document.fonts.l
   .map(p=>p.then(()=>$('progress').value++))).then(()=>{
     resize()
     window.addEventListener('resize',resize)
-    button.textContent=buffer?'▶  Начать со звуком':'▶  Начать'
+    play()
     button.hidden=false
     button.onclick=()=>playing&&!ended?finish():play()
     $('#load').remove()
   }).catch(()=>{$('#load').textContent='Хостинг закрыт. OtvalNodes'})
+
 
