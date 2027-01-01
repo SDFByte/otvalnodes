@@ -1,4 +1,4 @@
-const impact=3
+const impact=1.5
 const $=s=>document.querySelector(s), canvas=$('canvas'), ctx=canvas.getContext('2d'),
       cat=new Image(), button=$('button'), bg=document.createElement('canvas')
 let c,W,H,X,Y,seed,start,ended=false,frame
@@ -204,7 +204,7 @@ let elapsed=0, playing=false, source, buffer
 const sound=window.AudioContext ? new AudioContext() : null
 async function preloadSound(){
   if(!sound)return
-  const response=await fetch('effects.mp3')
+  const response=await fetch('effects.mp3?v=3')
   if(!response.ok)throw Error('Audio unavailable')
   buffer=await sound.decodeAudioData(await response.arrayBuffer())
 }
@@ -261,3 +261,4 @@ Promise.all([cat.decode(),document.fonts.load('14px Pixel','A'),document.fonts.l
     button.onclick=()=>playing&&!ended?finish():play()
     $('#load').remove()
   }).catch(()=>{$('#load').textContent='Хостинг закрыт. OtvalNodes'})
+
