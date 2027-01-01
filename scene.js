@@ -1,3 +1,4 @@
+const impact=3
 const $=s=>document.querySelector(s), canvas=$('canvas'), ctx=canvas.getContext('2d'),
       cat=new Image(), button=$('button'), bg=document.createElement('canvas')
 let c,W,H,X,Y,seed,start,ended=false,frame
@@ -125,10 +126,10 @@ function mascot(t){
   c.clip(shape);c.imageSmoothingEnabled=true;c.drawImage(cat,0,0);c.restore()
 }
 function drone(t){
-  let a=(t-4.1)/1.05
+  let a=t/impact
   if(a<0||a>=1)return
-  let dx=W*.5+46,dy=Y+12
-  c.save();c.translate(X-26+dx*(1-a),-50+dy*a);c.rotate(Math.atan2(dy,-dx))
+  let dx=W*.5+38,dy=Y-16
+  c.save();c.translate(X-26+dx*(1-a),-22+dy*a);c.rotate(Math.atan2(dy,-dx))
   c.scale(.7+a*.6,.7+a*.6)
   for(let i=-25;i<=26;i++){
     let h=Math.round((26-i)*.54)
@@ -180,17 +181,17 @@ function blast(s){
 function draw(t){
   c=ctx;c.imageSmoothingEnabled=false;c.setTransform(3,0,0,3,0,0)
   c.drawImage(bg,0,0)
-  if(t<6.12){
+  if(t<impact+.97){
     rack(X-83,false,t);rack(X-3,true,t);mascot(t);drone(t)
   }else wreck()
-  blast(t-5.15)
+  blast(t-impact)
 }
 function resize(){
   let scale=Math.min(innerWidth/306,innerHeight/228,Math.max(innerWidth/480,innerHeight/310))
   W=Math.ceil(innerWidth/scale);H=Math.ceil(innerHeight/scale)
   X=Math.round(W/2);Y=Math.round(H*.5+61)
   canvas.width=W*3;canvas.height=H*3;landscape()
-  if(ended)draw(10)
+  draw(elapsed)
 }
 function statusUI(done){
   ended=done
@@ -198,27 +199,65 @@ function statusUI(done){
   $('#state').textContent=done?'Не в сети':'В сети'
   button.innerHTML=(done?'Повторить':'Пропустить')+'<svg viewBox="0 0 16 16" fill="currentColor"><path d="'+(done?'M2 1v6h6L5.5 4.5A5 5 0 1 1 3.2 9H1a7 7 0 1 0 3-6z':'M1 2l7 6-7 6zm7 0 7 6-7 6z')+'"/></svg>'
 }
+
+let elapsed=0, playing=false, source, buffer
+const sound=window.AudioContext ? new AudioContext() : null
+async function preloadSound(){
+  if(!sound)return
+  const response=await fetch('effects.mp3')
+  if(!response.ok)throw Error('Audio unavailable')
+  buffer=await sound.decodeAudioData(await response.arrayBuffer())
+}
+function halt(){
+  playing=false
+  cancelAnimationFrame(frame)
+  source?.stop()
+  source=null
+}
+function tick(){
+  elapsed=(buffer?sound.currentTime:performance.now()/1000)-start
+  if(elapsed>=impact+1.4&&!ended)statusUI(true)
+  draw(elapsed)
+  if(elapsed<impact+3.75)frame=requestAnimationFrame(tick)
+  else halt()
+}
 function play(){
-  start=performance.now();statusUI(false)
-  function tick(now){
-    const t=(now-start)/1000
-    if(t>=6.55&&!ended)statusUI(true)
-    draw(t)
-    if(t<8.9)frame=requestAnimationFrame(tick)
-  }
-  tick(start)
+  halt()
+  statusUI(false)
+  playing=true
+  if(buffer){
+    sound.resume()
+    source=sound.createBufferSource()
+    source.buffer=buffer
+    source.connect(sound.destination)
+    start=sound.currentTime
+    source.start(start)
+  }else start=performance.now()/1000
+  tick()
 }
 function finish(){
-  statusUI(true);draw(10)
+  halt()
+  elapsed=10
+  statusUI(true)
+  draw(elapsed)
 }
+let hiddenAt
+document.addEventListener('visibilitychange',()=>{
+  if(!playing)return
+  if(buffer){
+    if(document.hidden)sound.suspend()
+    else sound.resume()
+  }else if(document.hidden)hiddenAt=performance.now()
+  else if(hiddenAt)start+=(performance.now()-hiddenAt)/1000
+})
 cat.src='cat.jpg'
-Promise.all([cat.decode(),document.fonts.load('14px Pixel','A'),document.fonts.load('14px Pixel','Я')]
+Promise.all([cat.decode(),document.fonts.load('14px Pixel','A'),document.fonts.load('14px Pixel','Я'),
+  preloadSound().catch(console.warn)]
   .map(p=>p.then(()=>$('progress').value++))).then(()=>{
-    resize();draw(0);draw(6.5);draw(10)
+    resize()
     window.addEventListener('resize',resize)
-    button.onclick=()=>{cancelAnimationFrame(frame);ended?play():finish()}
+    button.textContent=buffer?'▶  Начать со звуком':'▶  Начать'
+    button.hidden=false
+    button.onclick=()=>playing&&!ended?finish():play()
     $('#load').remove()
-    if(matchMedia('(prefers-reduced-motion: reduce)').matches)finish()
-    else play()
   }).catch(()=>{$('#load').textContent='Хостинг закрыт. OtvalNodes'})
-
